@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智膳 · 院后营养管家</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- 智能引导浮层 -->
+    <div id="ai-guide" class="ai-guide">
+        <div class="ai-avatar">🤖</div>
+        <div class="ai-bubble" id="ai-bubble">
+            您好！我是您的营养AI助手。请告诉我您的情况，我为您定制专属营养方案...
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 步骤指示器 -->
+        <nav class="step-nav">
+            <div class="step active" data-step="1">
+                <span class="step-num">1</span>
+                <span>基础信息</span>
+            </div>
+            <div class="step" data-step="2">
+                <span class="step-num">2</span>
+                <span>疾病诊断</span>
+            </div>
+            <div class="step" data-step="3">
+                <span class="step-num">3</span>
+                <span>GLIM评估</span>
+            </div>
+            <div class="step" data-step="4">
+                <span class="step-num">4</span>
+                <span>用药情况</span>
+            </div>
+            <div class="step" data-step="5">
+                <span class="step-num">5</span>
+                <span>生成方案</span>
+            </div>
+        </nav>
+
+        <!-- 步骤1: 基础信息 -->
+        <section id="step-1" class="step-panel active">
+            <h2>📝 基础信息</h2>
+            <div class="voice-input-hint">💡 支持语音输入，点击麦克风图标</div>
+            
+            <div class="form-grid">
+                <div class="input-group">
+                    <label>年龄</label>
+                    <input type="number" id="age" placeholder="岁" min="0" max="120">
+                </div>
+                <div class="input-group">
+                    <label>性别</label>
+                    <select id="gender">
+                        <option value="">请选择</option>
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>身高 (cm)</label>
+                    <input type="number" id="height" placeholder="厘米">
+                </div>
+                <div class="input-group">
+                    <label>当前体重 (kg)</label>
+                    <input type="number" id="weight" placeholder="公斤">
+                </div>
+                <div class="input-group">
+                    <label>术前/病前体重 (kg)</label>
+                    <input type="number" id="pre-weight" placeholder="用于计算体重丢失">
+                </div>
+                <div class="input-group">
+                    <label>病程时间</label>
+                    <select id="disease-duration">
+                        <option value="">请选择</option>
+                        <option value="acute">急性（<3个月）</option>
+                        <option value="chronic">慢性（≥3个月）</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 智能BMI仪表盘 -->
+            <div class="bmi-dashboard" id="bmi-dashboard">
+                <div class="bmi-gauge">
+                    <canvas id="bmi-chart"></canvas>
+                    <div class="bmi-value" id="bmi-value">--</div>
+                    <div class="bmi-label">BMI</div>
+                </div>
+                <div class="bmi-analysis" id="bmi-analysis"></div>
+            </div>
+
+            <button class="btn-primary" onclick="nextStep(2)">下一步</button>
+        </section>
+
+        <!-- 步骤2: 疾病诊断（NLP智能识别） -->
+        <section id="step-2" class="step-panel">
+            <h2>🏥 疾病与治疗</h2>
+            
+            <div class="nlp-input-container">
+                <label>请描述您的诊断和治疗情况（支持口语化描述）</label>
+                <textarea id="disease-desc" rows="4" 
+                    placeholder="例如：我做了胃癌手术两个月，现在在做化疗，胃口不好，经常恶心..."></textarea>
+                <button class="btn-mic" onclick="startVoiceInput()">🎤</button>
+                <button class="btn-parse" onclick="parseDiseaseText()">
+                    🔍 AI解析病情 
+                </button>
+            </div>
+
+            <!-- 解析结果展示 -->
+            <div id="nlp-result" class="nlp-result hidden">
+                <h3>📊 AI识别结果</h3>
+                <div class="parsed-entities" id="parsed-entities">
+                    <!-- 动态生成 -->
+                </div>
+                <div class="confidence-score" id="confidence-score">置信度: --%</div>
+            </div>
+
+            <!-- 确认疾病信息 -->
+            <div class="disease-confirm" id="disease-confirm">
+                <h3>请确认或补充以下信息</h3>
+                <div class="disease-cards" id="disease-cards">
+                    <!-- 动态生成疾病卡片 -->
+                </div>
+            </div>
+
+            <button class="btn-secondary" onclick="prevStep(1)">上一步</button>
+            <button class="btn-primary" onclick="nextStep(3)">下一步</button>
+        </section>
+
+        <!-- 步骤3: GLIM营养不良评估 -->
+        <section id="step-3" class="step-panel">
+            <h2>🔬 GLIM营养不良诊断</h2>
+            <div class="glim-intro">
+                基于全球领导人营养不良倡议(GLIM)标准，进行标准化评估 
+            </div>
+
+            <!-- 表型标准 -->
+            <div class="glim-section">
+                <h3>表型标准（至少满足1项）</h3>
+                
+                <div class="glim-criterion" data-criterion="weight-loss">
+                    <div class="criterion-header">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="weight-loss-check">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="criterion-name">体重丢失</span>
+                        <span class="auto-calc" id="weight-loss-auto">自动计算中...</span>
+                    </div>
+                    <div class="criterion-detail">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="weight-loss-progress"></div>
+                        </div>
+                        <div class="loss-categories">
+                            <span class="loss-cat" data-threshold="5">＜5%</span>
+                            <span class="loss-cat" data-threshold="10">5-10%</span>
+                            <span class="loss-cat" data-threshold="20">>10%</span>
+                        </div>
+                        <p class="severity">当前：体重丢失 <strong id="weight-loss-pct">--%</strong> → 
+                            <span class="severity-tag" id="weight-loss-severity">--</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="glim-criterion" data-criterion="low-bmi">
+                    <div class="criterion-header">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="low-bmi-check">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="criterion-name">低BMI</span>
+                    </div>
+                    <div class="criterion-detail">
+                        <div class="bmi-reference">
+                            <div class="bmi-item" data-age="<70">
+                                <span class="age-group">&lt;70岁</span>
+                                <span class="threshold">BMI &lt; 18.5</span>
+                                <span class="status" id="bmi-status-young">--</span>
+                            </div>
+                            <div class="bmi-item" data-age="≥70">
+                                <span class="age-group">≥70岁</span>
+                                <span class="threshold">BMI &lt; 20</span>
+                                <span class="status" id="bmi-status-old">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glim-criterion" data-criterion="muscle-loss">
+                    <div class="criterion-header">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="muscle-loss-check">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="criterion-name">肌肉量减少</span>
+                    </div>
+                    <div class="criterion-detail">
+                        <div class="muscle-measure-options">
+                            <button class="measure-btn active" data-method="calf">
+                                📏 小腿围测量 
+                            </button>
+                            <button class="measure-btn" data-method="handgrip">
+                                💪 握力测试 
+                            </button>
+                            <button class="measure-btn" data-method="imaging">
+                                🏥 CT影像（如有）
+                            </button>
+                        </div>
+                        <div class="measure-input" id="muscle-input">
+                            <input type="number" placeholder="小腿围 (cm)" id="calf-circumference">
+                            <span class="reference">男性&lt;34cm, 女性&lt;33cm 为减少</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 病因标准 -->
+            <div class="glim-section">
+                <h3>病因标准（至少满足1项）</h3>
+                
+                <div class="glim-criterion" data-criterion="intake">
+                    <div class="criterion-header">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="intake-check">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="criterion-name">食物摄入或吸收减少</span>
+                    </div>
+                    <div class="criterion-detail">
+                        <div class="intake-questions">
+                            <div class="question-item">
+                                <span>近2周进食量变化？</span>
+                                <div class="option-group">
+                                    <button class="option-btn" data-value="0">无变化</button>
+                                    <button class="option-btn" data-value="25">减少25%</button>
+                                    <button class="option-btn" data-value="50">减少50%</button>
+                                    <button class="option-btn" data-value="75">减少75%</button>
+                                </div>
+                            </div>
+                            <div class="question-item">
+                                <span>是否存在消化吸收问题？</span>
+                                <div class="symptom-tags" id="digest-symptoms">
+                                    <span class="symptom-tag" onclick="toggleSymptom(this)">恶心呕吐</span>
+                                    <span class="symptom-tag" onclick="toggleSymptom(this)">腹泻</span>
+                                    <span class="symptom-tag" onclick="toggleSymptom(this)">便秘</span>
+                                    <span class="symptom-tag" onclick="toggleSymptom(this)">腹胀</span>
+                                    <span class="symptom-tag" onclick="toggleSymptom(this)">早饱</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glim-criterion" data-criterion="inflammation">
+                    <div class="criterion-header">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="inflammation-check">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="criterion-name">疾病负担/炎症</span>
+                    </div>
+                    <div class="criterion-detail">
+                        <div class="inflammation-matrix">
+                            <div class="inf-item" data-level="none" onclick="selectInflammation(this)">
+                                <div class="inf-icon">🟢</div>
+                                <div class="inf-desc">无炎症</div>
+                                <div class="inf-example">单纯饥饿</div>
+                            </div>
+                            <div class="inf-item" data-level="mild" onclick="selectInflammation(this)">
+                                <div class="inf-icon">🟡</div>
+                                <div class="inf-desc">轻度炎症</div>
+                                <div class="inf-example">慢性病稳定期</div>
+                            </div>
+                            <div class="inf-item" data-level="severe" onclick="selectInflammation(this)">
+                                <div class="inf-icon">🔴</div>
+                                <div class="inf-desc">重度炎症</div>
+                                <div class="inf-example">肿瘤活跃期、重症感染</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GLIM诊断结果 -->
+            <div class="glim-diagnosis" id="glim-diagnosis">
+                <div class="diagnosis-header">
+                    <h3>GLIM诊断结果</h3>
+                    <div class="diagnosis-badge" id="malnutrition-grade">
+                        评估中...
+                    </div>
+                </div>
+                <div class="diagnosis-detail">
+                    <p>表型标准: <span id="phenotype-met">--</span></p>
+                    <p>病因标准: <span id="etiology-met">--</span></p>
+                </div>
+            </div>
+
+            <button class="btn-secondary" onclick="prevStep(2)">上一步</button>
+            <button class="btn-primary" onclick="nextStep(4)">下一步</button>
+        </section>
+
+        <!-- 步骤4: 用药与相互作用 -->
+        <section id="step-4" class="step-panel">
+            <h2>💊 用药情况</h2>
+            
+            <div class="drug-input-container">
+                <label>添加您正在使用的药物</label>
+                <div class="drug-search">
+                    <input type="text" id="drug-search" 
+                        placeholder="输入药名搜索" 
+                        oninput="searchDrugs(this.value)">
+                </div>
+                <div class="drug-suggestions" id="drug-suggestions"></div>
+            </div>
+
+            <!-- 已添加药物列表 -->
+            <div class="drug-list" id="drug-list">
+                <!-- 动态生成 -->
+            </div>
+
+            <!-- 药物-营养相互作用总览 -->
+            <div class="interaction-summary" id="interaction-summary">
+                <h3>🚨 关键相互作用提醒</h3>
+                <div class="interaction-cards" id="interaction-cards">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <button class="btn-secondary" onclick="prevStep(3)">上一步</button>
+            <button class="btn-primary btn-generate" onclick="generatePlan()">
+                🚀 生成个性化营养方案 
+            </button>
+        </section>
+
+        <!-- 步骤5: 方案结果 -->
+        <section id="step-5" class="step-panel">
+            <div class="plan-header">
+                <div class="plan-title">
+                    <h1>您的专属营养方案</h1>
+                    <span class="plan-date">生成时间: <span id="plan-date"></span></span>
+                </div>
+                <div class="plan-actions">
+                    <button class="btn-export" onclick="exportPlan()">📥 导出PDF</button>
+                    <button class="btn-share" onclick="sharePlan()">🔗 分享医生</button>
+                </div>
+            </div>
+
+            <!-- 方案概览卡片 -->
+            <div class="plan-overview">
+                <div class="overview-card calories">
+                    <div class="card-icon">🔥</div>
+                    <div class="card-value" id="target-calories">--</div>
+                    <div class="card-unit">kcal/日</div>
+                    <div class="card-detail">
+                        <span class="breakdown" id="macro-breakdown">蛋白质: -- | 碳水: -- | 脂肪: --</span>
+                    </div>
+                </div>
+                <div class="overview-card protein">
+                    <div class="card-icon">🥩</div>
+                    <div class="card-value" id="protein-ratio">--</div>
+                    <div class="card-unit">g/kg 蛋白质</div>
+                    <div class="card-detail">
+                        <span class="rationale" id="protein-rationale">--</span>
+                    </div>
+                </div>
+                <div class="overview-card texture">
+                    <div class="card-icon">🍲</div>
+                    <div class="card-value" id="texture-level">--</div>
+                    <div class="card-unit">质地等级</div>
+                    <div class="card-detail">
+                        <span class="rationale" id="texture-rationale">--</span>
+                    </div>
+                </div>
+                <div class="overview-card meals">
+                    <div class="card-icon">⏰</div>
+                    <div class="card-value" id="meal-count">--</div>
+                    <div class="card-unit">餐次/日</div>
+                    <div class="card-detail">
+                        <span class="rationale" id="meal-rationale">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 一日食谱 -->
+            <div class="meal-plan">
+                <h3>📅 一日食谱示例</h3>
+                <div class="meal-timeline" id="meal-timeline">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 特殊注意事项 -->
+            <div class="special-notes">
+                <h3>⚠️ 个性化注意事项</h3>
+                <div class="notes-list" id="special-notes-list">
+                    <!-- 基于GLIM和药物生成 -->
+                </div>
+            </div>
+
+            <!-- 随访计划 -->
+            <div class="followup-plan">
+                <h3>📋 随访监测计划</h3>
+                <div class="followup-timeline">
+                    <div class="followup-item" data-week="1">
+                        <div class="week-badge">第1周</div>
+                        <div class="check-items">
+                            <span class="check-item">体重</span>
+                            <span class="check-item">进食量记录</span>
+                            <span class="check-item">症状日记</span>
+                        </div>
+                    </div>
+                    <div class="followup-item" data-week="2">
+                        <div class="week-badge">第2周</div>
+                        <div class="check-items">
+                            <span class="check-item">体重</span>
+                            <span class="check-item">复查血常规</span>
+                            <span class="check-item">方案微调</span>
+                        </div>
+                    </div>
+                    <div class="followup-item" data-week="4">
+                        <div class="week-badge">第4周</div>
+                        <div class="check-items">
+                            <span class="check-item">GLIM复评</span>
+                            <span class="check-item">营养指标</span>
+                            <span class="check-item">方案更新</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据回传入口 -->
+            <div class="data-feedback">
+                <h3>📊 您的反馈帮助我们优化方案</h3>
+                <div class="feedback-quick">
+                    <button class="feedback-btn" onclick="quickFeedback('good')">😊 执行顺利</button>
+                    <button class="feedback-btn" onclick="quickFeedback('difficult')">😰 执行困难</button>
+                    <button class="feedback-btn" onclick="quickFeedback('symptoms')">🤒 出现新症状</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="ai-thinking">
+            <div class="brain-animation"></div>
+            <p>AI正在综合分析您的多维数据...</p>
+            <div class="processing-steps">
+                <span class="step-done">✓ 解析疾病特征</span>
+                <span class="step-done">✓ 评估营养状态</span>
+                <span class="step-active">→ 计算代谢需求</span>
+                <span>○ 筛查药物相互作用</span>
+                <span>○ 生成个性化方案</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/data/diseases.js"></script>
+    <script src="js/data/drugs.js"></script>
+    <script src="js/data/foods.js"></script>
+    <script src="js/glim-assessment.js"></script>
+    <script src="js/nlp-parser.js"></script>
+    <script src="js/nutrition-engine.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
