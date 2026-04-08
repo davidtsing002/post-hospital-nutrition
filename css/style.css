@@ -1001,6 +1001,51 @@ input:checked + .slider::before { transform: translateX(24px); }
 .feedback-btn:hover { border-color: var(--primary); background: rgba(0,184,148,0.05); }
 .feedback-btn.selected { border-color: var(--primary); background: var(--primary); color: white; }
 
+/* 联系营养师 */
+.nutritionist-contact {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    color: white;
+    margin-bottom: 32px;
+}
+
+.nutritionist-contact h3 { 
+    font-size: 18px; 
+    margin-bottom: 12px; 
+    color: white;
+}
+
+.contact-intro {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 20px;
+}
+
+.qrcode-container {
+    display: inline-block;
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 0 auto 16px;
+    max-width: 200px;
+}
+
+.qrcode-image {
+    width: 168px;
+    height: 168px;
+    border-radius: 8px;
+    display: block;
+}
+
+.contact-tip {
+    font-size: 12px;
+    opacity: 0.8;
+    margin: 0;
+}
+
 /* ===== 按钮 ===== */
 .btn-primary, .btn-secondary {
     padding: 14px 44px;
@@ -1117,4 +1162,6 @@ input:checked + .slider::before { transform: translateX(24px); }
     .btn-parse { position: static; margin-top: 10px; width: 100%; }
     .btn-mic { position: static; margin-top: 10px; }
     .nlp-input-container textarea { padding-right: 18px; }
+    .nutritionist-contact { padding: 20px; }
+    .qrcode-image, .qrcode-placeholder { width: 140px; height: 140px; }
 }
